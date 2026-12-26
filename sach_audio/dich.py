@@ -34,7 +34,7 @@ import contextlib, collections
 @contextlib.contextmanager
 def mo_server(model, ctx=4096):
     log = open('/content/llama.log', 'w')
-    sv = subprocess.Popen([BIN, '-m', model, '-ngl', '99', '-c', str(ctx), '-np', '1',
+    sv = subprocess.Popen([BIN, '-m', model, '-ngl', '99', '-c', str(ctx), '-np', '1', '--cache-ram', '0',
                            '--host', '127.0.0.1', '--port', '8911'], stdout=log, stderr=log)
     try:
         for _ in range(300):
