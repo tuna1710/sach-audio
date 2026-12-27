@@ -9,7 +9,10 @@ SACH_DIR = f'{GOC}/{os.path.splitext(TEN)[0]}'
 os.makedirs(SACH_DIR, exist_ok=True)
 os.makedirs('/content/out', exist_ok=True)
 
-sach = epub.read_epub(TEN)
+if TEN.lower().endswith('.txt'):              # TXT không có bìa, tác giả
+    sach = epub.EpubBook()
+else:
+    sach = epub.read_epub(TEN)
 
 def tim_bia():
     anh = list(sach.get_items_of_type(ebooklib.ITEM_COVER))
@@ -67,12 +70,13 @@ if bia is None:                       # không upload: tự vẽ
         font=font('tua', 30), fill='white', anchor='mm', align='center')
 
 BIA = bia
-tts = Vieneu()
+tts = globals().get('tts') or Vieneu()   # dùng chung cho cả hàng đợi
 try:
     ds = [tuple(v[:2]) if isinstance(v, (tuple, list)) else (v, v) for v in tts.list_preset_voices()]
 except Exception as e:
     print('Không lấy được danh sách giọng:', e); ds = [('Hải Đăng', 'Hải Đăng')]
 GIONG = w.Dropdown(options=ds, description='Giọng đọc:')
+GIONG.value = next((v for l, v in ds if 'Thanh Bình' in f'{l} {v}'), ds[0][1])   # giọng mặc định
 nut, ra = w.Button(description='Nghe thử'), w.Output()
 
 def nghe(_):

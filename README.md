@@ -11,8 +11,8 @@ Dịch bằng Hy-MT2, đọc bằng VieNeu-TTS, dựng video trên Colab T4.
 
 Kết quả: `Tap_01.mp4` và `Tap_01.txt` trong `MyDrive/sach_audio/<tên sách>`.
 
-## Bị ngắt giữa chừng
-Mở lại notebook, chọn T4, chỉ chạy ô **▶ TIẾP TỤC**.
+## Hàng đợi
+Duyệt mỗi cuốn ở ô 8. Sau đó chỉ chạy ô **▶ CHẠY TIẾP** (thứ tự trong `hang_doi.txt`).
 
 ## Lưu ý
 Chỉ xử lý sách bạn có quyền sử dụng. Không đăng công khai bản dịch hay bản đọc khi chưa được phép.

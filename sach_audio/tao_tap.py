@@ -54,21 +54,11 @@ else:
 lam = [t for t in chon_tap if LAM_LAI or not os.path.exists(f'{SACH_DIR}/Tap_{t:02}.mp4')]
 print(f'Chọn {len(chon_tap)} tập, sẽ làm {len(lam)}')
 
-def luu_trang_thai():                         # để ô Tiếp tục làm nốt sau khi Colab bị ngắt
-    os.makedirs(f'{SACH_DIR}/nguon', exist_ok=True)
-    nguon = f'{SACH_DIR}/nguon/{os.path.basename(TEN)}'
-    if not os.path.exists(nguon):
-        shutil.copy(TEN, nguon + '.tmp'); os.replace(nguon + '.tmp', nguon)
-    BIA.save(f'{SACH_DIR}/bia.png')
-    for f, d in [(f'{SACH_DIR}/trang_thai.json', {'ten_file': os.path.basename(TEN), 'giu_tat_ca': GIU_TAT_CA,
-                  'giong': GIONG.value, 'ten_viet': TEN_VIET, 'che_do': CHE_DO, 'da_duyet': DA_DUYET, 'chon': CHON}),
-                 (f'{GOC}/dang_lam.json', {'sach': os.path.basename(SACH_DIR)})]:
-        with open(f + '.tmp', 'w', encoding='utf-8') as g:
-            json.dump(d, g, ensure_ascii=False)
-        os.replace(f + '.tmp', f)
-
 luu_trang_thai()
+kiem_tra_cho()
+t_dich = time.time()
 dich([so for t in lam for so in tap_kh[t]])
+print(f'Dịch mất {(time.time()-t_dich)/60:.1f} phút')
 if CHE_DO == 'co duyet' and not DA_DUYET:
     print('Đã dịch xong. Sửa ban_dich.txt trong', SACH_DIR, '- rồi bật DA_DUYET và chạy lại ô này.')
     lam = []
@@ -80,7 +70,13 @@ for t in lam:
             if os.path.exists(tep_chuong(so)) and not LAM_LAI:
                 continue
             print(f'  Chương {so+1}: {ten_kh[so]}')
-            dung_video(so, doc(so))
+            kiem_tra_cho()
+            t0 = time.time(); giay = doc(so); t1 = time.time()
+            dung_video(so, giay)
+            dong = f'Chương {so+1}: âm thanh {giay/60:.1f} phút | đọc {(t1-t0)/60:.1f} | dựng video {(time.time()-t1)/60:.1f} phút'
+            print('  ' + dong)
+            with open(f'{SACH_DIR}/thoi_gian.txt', 'a', encoding='utf-8') as g:
+                g.write(dong + '\n')
             chep('/content/out/chuong.mp4', tep_chuong(so))
         sau = [x for x in tap_kh if x > t]
         the_tieu_de('/content/out/intro.mp4', ten_hien, f'Tập {t}  ·  Giọng đọc AI',
