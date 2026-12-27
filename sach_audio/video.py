@@ -1,5 +1,5 @@
 # Bố cục có mục lục: sách gì, chương nào, đến đâu, còn bao lâu
-import os, re, textwrap, subprocess
+import os, re, textwrap, subprocess, hashlib
 import numpy as np, soundfile as sf
 from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageFilter, ImageEnhance
 
@@ -15,8 +15,11 @@ def tieu_de_goc(c):                       # "CHAPTER I" + dòng tên chương ng
 
 def muc_luc():                            # dịch tên chương một lần, bạn sửa được trong muc_luc.txt
     f = f'{SACH_DIR}/muc_luc.txt'
+    goc = list(globals().get('TEN_CHUONG') or []) or [tieu_de_goc(c) for c in CHUONG]
+    ma = '# ' + hashlib.sha1('|'.join(goc).encode()).hexdigest()
+    if os.path.exists(f) and open(f, encoding='utf-8').readline().strip() != ma:
+        os.replace(f, f + '.bak')             # cách chia chương đã đổi
     if not os.path.exists(f):
-        goc = [tieu_de_goc(c) for c in CHUONG]
         ten = list(goc)
         if any(goc):
             with mo_server(MODEL):
@@ -26,7 +29,7 @@ def muc_luc():                            # dịch tên chương một lần, b�
                                      'output the translated result without any additional explanation:\n\n' + t,
                                      200).split('\n')[0]
         with open(f, 'w', encoding='utf-8') as g:
-            g.write(''.join(f'{i+1} | {t or f"Phần {i+1}"}\n' for i, t in enumerate(ten)))
+            g.write(ma + '\n' + ''.join(f'{i+1} | {t or f"Phần {i+1}"}\n' for i, t in enumerate(ten)))
     d = dict(x.split('|', 1) for x in open(f, encoding='utf-8').read().split('\n') if '|' in x)
     return [d.get(f'{i+1} ', f'Phần {i+1}').strip() for i in range(len(CHUONG))]
 
@@ -74,7 +77,7 @@ def dung_video(CHUONG_SO, THOI_LUONG):
     ve.text((170, 19), vua(ten, font('tua', 24), 680), font=font('tua', 24), fill=CHU)
 
     # Cột giữa: chương đang nghe
-    ve.text((370, 105), f'PHẦN {CHUONG_SO + 1} / {n}', font=font('nho', 20), fill=VANG)
+    ve.text((370, 105), f'CHƯƠNG {CHUONG_SO + 1} / {n}', font=font('nho', 20), fill=VANG)
     co = 40
     while True:
         dong = textwrap.wrap(ds[CHUONG_SO], int(760 / co))

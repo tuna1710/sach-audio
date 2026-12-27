@@ -122,7 +122,9 @@ def dich(ds_chuong):
                     p = loi_nhac(k)
                     if khoa(p) not in cache:
                         cache[khoa(p)] = hoi(p)
-                        json.dump(cache, open(f'{thu_muc(so)}/dich.json', 'w', encoding='utf-8'), ensure_ascii=False)
+                        with open(f'{thu_muc(so)}/dich.json.tmp', 'w', encoding='utf-8') as g:
+                            json.dump(cache, g, ensure_ascii=False)
+                        os.replace(f'{thu_muc(so)}/dich.json.tmp', f'{thu_muc(so)}/dich.json')
                     print(f'\rDịch chương {so+1} ({n}/{len(can)}): {100*i/len(khoi):.0f}%   ', end='')
         print()
     for so in ds_chuong:
