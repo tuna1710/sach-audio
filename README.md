@@ -14,5 +14,8 @@ Kết quả: `Tap_01.mp4` và `Tap_01.txt` trong `MyDrive/sach_audio/<tên sách
 ## Hàng đợi
 Duyệt mỗi cuốn ở ô 8. Sau đó chỉ chạy ô **▶ CHẠY TIẾP** (thứ tự trong `hang_doi.txt`).
 
+## Kiểm tra bằng Gemini (tuỳ chọn)
+Ô 12: chạy `kiem tra`, đánh `[x]` trong `bao_cao.txt`, rồi chạy `ap dung`. Cần khoá `GEMINI_API_KEY` trong Colab Secrets.
+
 ## Lưu ý
 Chỉ xử lý sách bạn có quyền sử dụng. Không đăng công khai bản dịch hay bản đọc khi chưa được phép.

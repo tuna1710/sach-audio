@@ -56,16 +56,23 @@ print(f'Chọn {len(chon_tap)} tập, sẽ làm {len(lam)}')
 
 luu_trang_thai()
 kiem_tra_cho()
-t_dich = time.time()
-dich([so for t in lam for so in tap_kh[t]])
-print(f'Dịch mất {(time.time()-t_dich)/60:.1f} phút')
-if CHE_DO == 'co duyet' and not DA_DUYET:
-    print('Đã dịch xong. Sửa ban_dich.txt trong', SACH_DIR, '- rồi bật DA_DUYET và chạy lại ô này.')
-    lam = []
+def dich_va_bao(ds):
+    t0 = time.time()
+    dich(ds)
+    print(f'Dịch mất {(time.time()-t0)/60:.1f} phút')
+
+# co duyet: dịch hết trước để bạn sửa. tu dong: dịch ngay trong từng tập
+if CHE_DO == 'co duyet':
+    dich_va_bao([so for t in lam for so in tap_kh[t]])
+    if not DA_DUYET:
+        print('Đã dịch xong. Sửa ban_dich.txt trong', SACH_DIR, '- rồi đánh dấu đã sửa ở ô 8, bấm Duyệt lại.')
+        lam = []
 loi = []
 for t in lam:
     print(f'===== TẬP {t} =====')
     try:
+        if CHE_DO != 'co duyet':
+            dich_va_bao(tap_kh[t])
         for so in tap_kh[t]:
             if os.path.exists(tep_chuong(so)) and not LAM_LAI:
                 continue
