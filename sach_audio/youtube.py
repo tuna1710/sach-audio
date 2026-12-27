@@ -1,4 +1,4 @@
-# Đăng các tập lên YouTube: riêng tư, mỗi sách một playlist
+# Đăng YouTube: chọn sách và tập bằng ô tick, riêng tư, mỗi sách một playlist
 # THU_MUC_SACH: tên thư mục trong MyDrive/sach_audio (để trống để xem danh sách)
 # CHON_PHAN: "tat ca", "3", "1-4" hoặc "1,3,5"
 import os, re, json, io
@@ -37,85 +37,116 @@ def dang_nhap():
     open(YT_TOKEN, 'w').write(flow.credentials.to_json())
     return flow.credentials
 
-ds_sach = sorted(d for d in os.listdir(YT_GOC) if os.path.isdir(f'{YT_GOC}/{d}'))
-assert THU_MUC_SACH in ds_sach, f'Điền THU_MUC_SACH là một trong: {ds_sach}'
-thu_muc_sach = f'{YT_GOC}/{THU_MUC_SACH}'
+import ipywidgets as w
+from IPython.display import display
 
-video = {}                                    # số phần -> đường dẫn (bỏ qua bản cũ)
-for d, _, fs in os.walk(thu_muc_sach):
-    for f in fs:
-        m = re.fullmatch(r'Tap_(\d+)\.mp4', f)
-        if m and 'nghe_thu' not in d:
-            video[int(m[1])] = os.path.join(d, f)
-assert video, 'Chưa có video Tap_XX.mp4 trong thư mục này'
-if CHON_PHAN.strip().lower() in ('', 'tat ca', 'all'):
-    chon_so = sorted(video)
-else:
-    chon_so = set()
-    for p in CHON_PHAN.replace(' ', '').split(','):
-        a, _, b = p.partition('-')
-        chon_so.update(range(int(a), int(b or a) + 1))
-    chon_so = sorted(chon_so & set(video))
+def cac_tap(sach):                            # số tập -> đường dẫn (bỏ bản cũ)
+    d = f'{YT_GOC}/{sach}'
+    return {int(m[1]): f'{d}/{f}' for f in os.listdir(d) for m in [re.fullmatch(r'Tap_(\d+)\.mp4', f)] if m}
 
-yt = build('youtube', 'v3', credentials=dang_nhap())
-SO_TAY = f'{thu_muc_sach}/da_dang.json'       # ghi lại để không đăng trùng
-so = json.load(open(SO_TAY)) if os.path.exists(SO_TAY) else {'playlist': None, 'video': {}, 'trong_ds': []}
+ds_sach = sorted(s for s in os.listdir(YT_GOC) if os.path.isdir(f'{YT_GOC}/{s}') and cac_tap(s))
+assert ds_sach, 'Chưa có cuốn nào có video Tap_XX.mp4'
+yt = build('youtube', 'v3', credentials=dang_nhap())     # đăng nhập trước khi hiện danh sách
 
-def luu():
-    json.dump(so, open(SO_TAY, 'w'), indent=1)
+def dang(THU_MUC_SACH, chon_so):
+    thu_muc_sach = f'{YT_GOC}/{THU_MUC_SACH}'
+    video = cac_tap(THU_MUC_SACH)
+    SO_TAY = f'{thu_muc_sach}/da_dang.json'       # ghi lại để không đăng trùng
+    so = json.load(open(SO_TAY)) if os.path.exists(SO_TAY) else {'playlist': None, 'video': {}, 'trong_ds': []}
 
-ten_sach = THU_MUC_SACH
-if os.path.exists(f'{thu_muc_sach}/sach.json'):
-    ten_sach = json.load(open(f'{thu_muc_sach}/sach.json', encoding='utf-8'))['ten']
-ten_sach = re.sub(r'[<>_]', ' ', ten_sach).strip()[:80]
-if not so['playlist']:
-    so['playlist'] = yt.playlists().insert(part='snippet,status', body={
-        'snippet': {'title': ten_sach}, 'status': {'privacyStatus': 'private'}}).execute()['id']
-    luu()
+    def luu():
+        json.dump(so, open(SO_TAY, 'w'), indent=1)
 
-anh = None
-if os.path.exists(f'{thu_muc_sach}/bia.png'):
-    nen = Image.new('RGB', (1280, 720), (20, 20, 28))
-    bia = Image.open(f'{thu_muc_sach}/bia.png').convert('RGB')
-    bia.thumbnail((1280, 720))
-    nen.paste(bia, ((1280 - bia.width) // 2, (720 - bia.height) // 2))
-    nen.save('/content/thumb.jpg', quality=85); anh = '/content/thumb.jpg'
+    ten_sach = THU_MUC_SACH
+    if os.path.exists(f'{thu_muc_sach}/sach.json'):
+        ten_sach = json.load(open(f'{thu_muc_sach}/sach.json', encoding='utf-8'))['ten']
+    ten_sach = re.sub(r'[<>_]', ' ', ten_sach).strip()[:80]
+    if not so['playlist']:
+        so['playlist'] = yt.playlists().insert(part='snippet,status', body={
+            'snippet': {'title': ten_sach}, 'status': {'privacyStatus': 'private'}}).execute()['id']
+        luu()
 
-def mo_ta(n):
-    f = video[n][:-4] + '.txt'
-    d = open(f, encoding='utf-8').read() if os.path.exists(f) else f'{ten_sach}, tập {n}. Giọng đọc tạo bằng AI.'
-    return d.replace('<', '').replace('>', '')[:4900]
+    anh = None
+    if os.path.exists(f'{thu_muc_sach}/bia.png'):
+        nen = Image.new('RGB', (1280, 720), (20, 20, 28))
+        bia = Image.open(f'{thu_muc_sach}/bia.png').convert('RGB')
+        bia.thumbnail((1280, 720))
+        nen.paste(bia, ((1280 - bia.width) // 2, (720 - bia.height) // 2))
+        nen.save('/content/thumb.jpg', quality=85); anh = '/content/thumb.jpg'
 
-for n in chon_so:
-    k = str(n)
-    try:
-        if k not in so['video']:
-            tai = yt.videos().insert(part='snippet,status', body={
-                'snippet': {'title': f'{ten_sach} - Tập {n}', 'categoryId': '27', 'description': mo_ta(n)},
-                'status': {'privacyStatus': 'private', 'selfDeclaredMadeForKids': False,
-                           'containsSyntheticMedia': True}},
-                media_body=MediaFileUpload(video[n], chunksize=16 * 1024 * 1024, resumable=True))
-            kq = None
-            while kq is None:
-                tien, kq = tai.next_chunk(num_retries=5)
-                if tien:
-                    print(f'\rTập {n}: {tien.progress()*100:.0f}%', end='')
-            so['video'][k] = kq['id']; luu()
-            print(f'\rTập {n}: đã đăng https://youtu.be/{kq["id"]}')
-            if anh:
-                try:
-                    yt.thumbnails().set(videoId=kq['id'], media_body=MediaFileUpload(anh)).execute()
-                except Exception as e:
-                    print('  Không đặt được thumbnail (kênh đã xác minh chưa?):', str(e)[:150])
-        if k not in so['trong_ds']:
-            yt.playlistItems().insert(part='snippet', body={'snippet': {
-                'playlistId': so['playlist'],
-                'resourceId': {'kind': 'youtube#video', 'videoId': so['video'][k]}}}).execute()
-            so['trong_ds'].append(k); luu()
-        print(f'Tập {n}: đã ở trong playlist')
-    except Exception as e:
-        print(f'\nLỖI tập {n}: {e}')
-        if 'quota' in str(e).lower():
-            print('Hết hạn mức trong ngày, chạy lại vào hôm sau.'); break
-print('Playlist:', 'https://www.youtube.com/playlist?list=' + so['playlist'])
+    def mo_ta(n):
+        f = video[n][:-4] + '.txt'
+        d = open(f, encoding='utf-8').read() if os.path.exists(f) else f'{ten_sach}, tập {n}. Giọng đọc tạo bằng AI.'
+        return d.replace('<', '').replace('>', '')[:4900]
 
+    for n in chon_so:
+        k = str(n)
+        try:
+            if k not in so['video']:
+                tai = yt.videos().insert(part='snippet,status', body={
+                    'snippet': {'title': f'{ten_sach} - Tập {n}', 'categoryId': '27', 'description': mo_ta(n)},
+                    'status': {'privacyStatus': 'private', 'selfDeclaredMadeForKids': False,
+                               'containsSyntheticMedia': True}},
+                    media_body=MediaFileUpload(video[n], chunksize=16 * 1024 * 1024, resumable=True))
+                kq = None
+                while kq is None:
+                    tien, kq = tai.next_chunk(num_retries=5)
+                    if tien:
+                        print(f'\rTập {n}: {tien.progress()*100:.0f}%', end='')
+                so['video'][k] = kq['id']; luu()
+                print(f'\rTập {n}: đã đăng https://youtu.be/{kq["id"]}')
+                if anh:
+                    try:
+                        yt.thumbnails().set(videoId=kq['id'], media_body=MediaFileUpload(anh)).execute()
+                    except Exception as e:
+                        print('  Không đặt được thumbnail (kênh đã xác minh chưa?):', str(e)[:150])
+            if k not in so['trong_ds']:
+                yt.playlistItems().insert(part='snippet', body={'snippet': {
+                    'playlistId': so['playlist'],
+                    'resourceId': {'kind': 'youtube#video', 'videoId': so['video'][k]}}}).execute()
+                so['trong_ds'].append(k); luu()
+            print(f'Tập {n}: đã ở trong playlist')
+        except Exception as e:
+            print(f'\nLỖI tập {n}: {e}')
+            if 'quota' in str(e).lower():
+                print('Hết hạn mức trong ngày, chạy lại vào hôm sau.'); break
+    print('Playlist:', 'https://www.youtube.com/playlist?list=' + so['playlist'])
+
+o_sach = w.Dropdown(options=ds_sach, description='Sách:', layout=w.Layout(width='500px'))
+khung, ra, o_tap = w.VBox(), w.Output(), {}
+
+def hien(*_):
+    o_tap.clear()
+    sach, dong = o_sach.value, []
+    f = f'{YT_GOC}/{sach}/da_dang.json'
+    da = json.load(open(f))['video'] if os.path.exists(f) else {}
+    for n, duong in sorted(cac_tap(sach).items()):
+        c = w.Checkbox(description=f'Tập {n}' + (' ✓ đã đăng' if str(n) in da else ''), indent=False)
+        o_tap[n] = c
+        dong.append(c)
+        mt = duong[:-4] + '.txt'
+        if os.path.exists(mt):                # liệt kê chương có trong tập
+            chuong = re.findall(r'^\d[\d:]* (.+)$', open(mt, encoding='utf-8').read(), re.M)
+            dong.append(w.HTML('<div style="margin-left:28px">' + '<br>'.join(
+                x.replace('<', '') for x in chuong if x != 'Giới thiệu') + '</div>'))
+    khung.children = dong
+
+def chon_chua_dang(_):
+    for c in o_tap.values():
+        c.value = 'đã đăng' not in c.description
+
+def bam_dang(_):
+    with ra:
+        ra.clear_output()
+        chon = [n for n, c in o_tap.items() if c.value]
+        if not chon:
+            print('Bạn chưa tick tập nào.'); return
+        dang(o_sach.value, chon)
+    hien()
+
+o_sach.observe(hien, names='value')
+nut1 = w.Button(description='Chọn tập chưa đăng', layout=w.Layout(width='220px'))
+nut2 = w.Button(description='Đăng các tập đã chọn', button_style='success', layout=w.Layout(width='220px'))
+nut1.on_click(chon_chua_dang); nut2.on_click(bam_dang)
+hien()
+display(w.VBox([o_sach, khung, w.HBox([nut1, nut2]), ra]))

@@ -14,6 +14,28 @@ for d in sorted(os.listdir(GOC)):             # cuốn làm bằng bản trướ
         ds.append(d)
 ds = [d for d in ds if d and os.path.exists(f'{GOC}/{d}/trang_thai.json')]   # thư mục đã xoá thì bỏ
 assert ds, 'Hàng đợi trống. Hãy chuẩn bị một cuốn bằng ô 1-9.'
+
+def tien_do(d):
+    kh, tap = f'{GOC}/{d}/ke_hoach.txt', set()
+    if os.path.exists(kh):
+        for l in open(kh, encoding='utf-8').read().split('\n'):
+            if l.split('|')[0].strip().isdigit():
+                tap.add(int(l.split('|')[0]))
+    return f'{sum(os.path.exists(f"{GOC}/{d}/Tap_{t:02}.mp4") for t in tap)}/{len(tap)} tập đã xong'
+
+print('Hàng đợi:')
+for i, d in enumerate(ds, 1):
+    print(f'  {i}. {d} ({tien_do(d)})')
+chon_sach = str(globals().get('CHON_SACH', '')).strip()
+if chon_sach:                                 # số thứ tự hoặc tên, theo đúng thứ tự đã ghi
+    loc = []
+    for p in ([chon_sach] if chon_sach in ds else [x.strip() for x in chon_sach.split(',') if x.strip()]):
+        if p.isdigit() and 0 < int(p) <= len(ds):
+            loc.append(ds[int(p) - 1])
+        else:
+            assert p in ds, f'Không có cuốn "{p}" trong hàng đợi'
+            loc.append(p)
+    ds = list(dict.fromkeys(loc))
 chung = {'GOC': GOC, 'LINK_LLAMA': LINK_LLAMA}
 chay_trong(chung, 'mo_hinh')
 ket_qua = []

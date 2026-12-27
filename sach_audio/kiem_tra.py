@@ -1,5 +1,8 @@
 # Tuỳ chọn: Gemini tìm lỗi, bạn chọn, chương trình chỉ thay đúng chỗ đã chọn
 import os, re, json, time, shutil, requests
+import ipywidgets as w
+from IPython.display import display
+from google.colab import userdata
 from datetime import datetime
 
 def doc_khoi(noi_dung):                       # số khối -> (dòng tiếng Anh, chỉ số dòng tiếng Việt)
@@ -86,29 +89,102 @@ def ap_dung(so):
     print(f'  Đã sửa {len(da_sua)} chỗ')
     return True
 
-SACH_KT = f'{GOC}/{TEN_SACH.strip()}'
-ds_sach = sorted(x for x in os.listdir(GOC) if os.path.isdir(f'{GOC}/{x}'))
-assert TEN_SACH.strip() in ds_sach, f'Điền TEN_SACH là một trong: {ds_sach}'
-if BUOC == 'kiem tra':
-    from google.colab import userdata
-    KHOA_GEMINI = userdata.get('GEMINI_API_KEY')
-chon_ch = set()
-for p in CHUONG_KT.replace(' ', '').split(','):
-    a, _, b = p.partition('-'); chon_ch.update(range(int(a) - 1, int(b or a)))
-for so in sorted(chon_ch):
-    print(f'Chương {so + 1}')
-    if not os.path.exists(f'{SACH_KT}/chuong_{so:02}/ban_dich.txt'):
-        print('  Chưa dịch chương này'); continue
-    if BUOC == 'kiem tra':
-        kiem_tra(so)
-    elif ap_dung(so):                         # video cũ của chương và tập liên quan cần làm lại
-        dau = datetime.now().strftime('%Y%m%d-%H%M%S')
-        for duoi in ('mp4', 'srt'):
-            doi_ten(f'{SACH_KT}/chuong_{so:02}/Phan_{so+1:02}.{duoi}', dau)
-        kh = f'{SACH_KT}/ke_hoach.txt'
-        if os.path.exists(kh):
-            for l in open(kh, encoding='utf-8').read().split('\n'):
-                o = [x.strip() for x in l.split('|')]
-                if len(o) > 2 and o[0].isdigit() and o[1] == str(so + 1):
-                    for duoi in ('mp4', 'txt'):
-                        doi_ten(f'{SACH_KT}/Tap_{int(o[0]):02}.{duoi}', dau)
+def sau_sua(so):                              # video cũ của chương và tập liên quan cần làm lại
+    dau = datetime.now().strftime('%Y%m%d-%H%M%S')
+    for duoi in ('mp4', 'srt'):
+        doi_ten(f'{SACH_KT}/chuong_{so:02}/Phan_{so+1:02}.{duoi}', dau)
+    kh = f'{SACH_KT}/ke_hoach.txt'
+    if os.path.exists(kh):
+        for l in open(kh, encoding='utf-8').read().split('\n'):
+            o = [x.strip() for x in l.split('|')]
+            if len(o) > 2 and o[0].isdigit() and o[1] == str(so + 1):
+                for duoi in ('mp4', 'txt'):
+                    doi_ten(f'{SACH_KT}/Tap_{int(o[0]):02}.{duoi}', dau)
+
+def co_ban_dich(s):
+    d = f'{GOC}/{s}'
+    return sorted(int(x[7:]) for x in os.listdir(d)
+                  if re.fullmatch(r'chuong_\d+', x) and os.path.exists(f'{d}/{x}/ban_dich.txt'))
+
+MAU = r'^\[([^\]]*)\] #(\d+) \| (.*)\nEN: (.*)\nCŨ: (.*)\nMỚI: (.*)\nLÝ DO: (.*)$'
+ds_sach = sorted(s for s in os.listdir(GOC) if os.path.isdir(f'{GOC}/{s}') and co_ban_dich(s))
+assert ds_sach, 'Chưa có cuốn nào đã dịch'
+o_sach = w.Dropdown(options=ds_sach, description='Sách:', layout=w.Layout(width='500px'))
+khung_ch, khung_loi, ra = w.VBox(), w.VBox(), w.Output()
+o_ch, o_loi = {}, {}
+
+def hien(*_):
+    global SACH_KT
+    SACH_KT = f'{GOC}/{o_sach.value}'
+    f = f'{SACH_KT}/muc_luc.txt'
+    ten = dict(l.split('|', 1) for l in open(f, encoding='utf-8').read().split('\n') if '|' in l) if os.path.exists(f) else {}
+    o_ch.clear()
+    for so in co_ban_dich(o_sach.value):
+        da = ' (đã có báo cáo)' if os.path.exists(f'{SACH_KT}/chuong_{so:02}/bao_cao.txt') else ''
+        o_ch[so] = w.Checkbox(description=f"{so+1}. {ten.get(f'{so+1} ', '').strip()}{da}", indent=False,
+                              layout=w.Layout(width='100%'))
+    khung_ch.children = list(o_ch.values())
+    hien_loi()
+
+def hien_loi(*_):                             # mỗi lỗi một ô tick
+    o_loi.clear()
+    dong = []
+    for so, c in o_ch.items():
+        f = f'{SACH_KT}/chuong_{so:02}/bao_cao.txt'
+        if not c.value or not os.path.exists(f):
+            continue
+        for m in re.finditer(MAU, open(f, encoding='utf-8').read(), re.M):
+            if m[1].strip() == 'đã sửa':
+                continue
+            o = w.Checkbox(description=f'Chương {so+1} #{m[2]}: {m[3]}', indent=False, layout=w.Layout(width='100%'))
+            o_loi[(so, m[2])] = o
+            chu = [x.replace('<', '&lt;') for x in (m[4], m[5], m[6], m[7])]
+            dong += [o, w.HTML('<div style="margin:0 0 10px 28px">EN: {}<br>Cũ: {}<br><b>Mới: {}</b><br><i>{}</i></div>'.format(*chu))]
+    khung_loi.children = dong
+
+def bam_kiem(_):
+    global KHOA_GEMINI
+    with ra:
+        ra.clear_output()
+        chon = [so for so, c in o_ch.items() if c.value]
+        if not chon:
+            print('Bạn chưa tick chương nào.'); return
+        KHOA_GEMINI = userdata.get('GEMINI_API_KEY')
+        for so in chon:
+            print(f'Chương {so+1}')
+            try:
+                kiem_tra(so)
+            except Exception as e:
+                print('  LỖI:', e)
+    hien_loi()
+
+def bam_sua(_):
+    with ra:
+        ra.clear_output()
+        chon = {}
+        for (so, n), c in o_loi.items():
+            if c.value:
+                chon.setdefault(so, []).append(n)
+        if not chon:
+            print('Bạn chưa tick lỗi nào.'); return
+        for so, ds in chon.items():
+            f = f'{SACH_KT}/chuong_{so:02}/bao_cao.txt'
+            bc = open(f, encoding='utf-8').read()
+            bc = re.sub(r'^\[[xX]\]', '[ ]', bc, flags=re.M)      # chỉ sửa đúng những ô đang tick
+            for n in ds:
+                bc = re.sub(rf'^\[\s*\] #{n} \|', f'[x] #{n} |', bc, flags=re.M)
+            open(f, 'w', encoding='utf-8').write(bc)
+            print(f'Chương {so+1}')
+            if ap_dung(so):
+                sau_sua(so)
+    hien_loi()
+
+def nut(ten, ham, kieu=''):
+    b = w.Button(description=ten, button_style=kieu, layout=w.Layout(width='240px'))
+    b.on_click(ham)
+    return b
+
+o_sach.observe(hien, names='value')
+hien()
+display(w.VBox([o_sach, khung_ch, w.HBox([nut('1. Kiểm tra chương đã tick', bam_kiem, 'info'), nut('Xem lỗi đã có', hien_loi)]),
+                khung_loi, nut('2. Sửa các lỗi đã tick', bam_sua, 'success'), ra]))
