@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageFilter, ImageEnhance
 from IPython.display import display, Audio
 from google.colab import files
 from vieneu import Vieneu
-SACH_DIR = f'{GOC}/{os.path.splitext(TEN)[0]}'
+SACH_DIR = f'{GOC}/{os.path.splitext(os.path.basename(TEN))[0]}'
 os.makedirs(SACH_DIR, exist_ok=True)
 os.makedirs('/content/out', exist_ok=True)
 
@@ -52,7 +52,7 @@ def font(loai, c):
     return kq
 
 md = sach.get_metadata('DC', 'title')
-ten_sach = md[0][0] if md else os.path.splitext(TEN)[0]
+ten_sach = md[0][0] if md else os.path.splitext(os.path.basename(TEN))[0]
 tac_gia = sach.get_metadata('DC', 'creator')
 tac_gia = tac_gia[0][0] if tac_gia else ''
 

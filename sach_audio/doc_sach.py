@@ -8,7 +8,7 @@ from google.colab import files
 
 TAGS = ['p', 'h1', 'h2', 'h3', 'h4', 'li']
 PHU = re.compile(r'^(table of contents|contents|copyright|title page|also by|about the publisher|'
-                 r'the full project gutenberg license)\b', re.I)
+                 r'(the )?(full )?project gutenberg\S* license)\b', re.I)
 
 def so_tu(c):
     return sum(len(d.split()) for d in c)
