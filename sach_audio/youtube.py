@@ -119,6 +119,39 @@ def dang(THU_MUC_SACH, chon_so):
                 print('Hết hạn mức trong ngày, chạy lại vào hôm sau.'); break
     print('Playlist:', 'https://www.youtube.com/playlist?list=' + so['playlist'])
 
+o_short = {}
+
+def dang_short(sach, chon):
+    d = f'{YT_GOC}/{sach}'
+    f = f'{d}/da_dang.json'
+    so = json.load(open(f)) if os.path.exists(f) else {'playlist': None, 'video': {}, 'trong_ds': []}
+    so.setdefault('short', {})
+    ngay = o_ngay_s.value
+    luc = datetime(ngay.year, ngay.month, ngay.day, o_gio.value, tzinfo=VN)
+    for i, ten in enumerate(sorted(chon)):    # Short không vào playlist của sách
+        try:
+            q = json.load(open(f'{d}/short/{ten}.json', encoding='utf-8'))['cau_hoi'].replace('<', '').replace('>', '')
+            if ten not in so['short']:
+                tai = yt.videos().insert(part='snippet,status', body={
+                    'snippet': {'title': q[:90] + ' #Shorts', 'categoryId': '27',
+                                'description': f'{q}\nNghe trọn bộ trên kênh. Giọng đọc AI. #Shorts'},
+                    'status': {'privacyStatus': 'private', 'selfDeclaredMadeForKids': False, 'containsSyntheticMedia': True}},
+                    media_body=MediaFileUpload(f'{d}/short/{ten}.mp4', chunksize=16 * 1024 * 1024, resumable=True))
+                kq = None
+                while kq is None:
+                    _, kq = tai.next_chunk(num_retries=5)
+                so['short'][ten] = kq['id']; json.dump(so, open(f, 'w'), indent=1)
+            vid = so['short'][ten]
+            if o_lich.value:
+                t = luc + timedelta(days=i)
+                yt.videos().update(part='status', body={'id': vid, 'status': {'privacyStatus': 'private',
+                    'publishAt': t.isoformat(), 'selfDeclaredMadeForKids': False, 'containsSyntheticMedia': True}}).execute()
+                print(f'{ten}: công khai lúc {t:%H:%M %d/%m/%Y}')
+            tap1 = so['video'].get('1')
+            print(f'{ten}: https://youtu.be/{vid} → đặt Video liên quan: ' + (f'Tập 1 (https://youtu.be/{tap1})' if tap1 else 'Tập 1'))
+        except Exception as e:
+            print(f'{ten}: LỖI {str(e)[:200]}')
+
 o_sach = w.Dropdown(options=ds_sach, description='Sách:', layout=w.Layout(width='500px'))
 khung, ra, o_tap = w.VBox(), w.Output(), {}
 
@@ -136,6 +169,17 @@ def hien(*_):
             chuong = re.findall(r'^\d[\d:]* (.+)$', open(mt, encoding='utf-8').read(), re.M)
             dong.append(w.HTML('<div style="margin-left:28px">' + '<br>'.join(
                 x.replace('<', '') for x in chuong if x != 'Giới thiệu') + '</div>'))
+    o_short.clear()
+    d = f'{YT_GOC}/{sach}/short'
+    if os.path.isdir(d):
+        da_s = json.load(open(f)).get('short', {}) if os.path.exists(f) else {}
+        dong.append(w.HTML('<b>Short</b>'))
+        for x in sorted(x[:-4] for x in os.listdir(d) if x.endswith('.mp4') and os.path.exists(f'{d}/{x[:-4]}.json')):
+            q = json.load(open(f'{d}/{x}.json', encoding='utf-8'))['cau_hoi']
+            c = w.Checkbox(description=f'{x}: {q}' + (' ✓ đã đăng' if x in da_s else ''), indent=False,
+                           layout=w.Layout(width='100%'))
+            o_short[x] = c
+            dong.append(c)
     khung.children = dong
 
 def chon_chua_dang(_):
@@ -152,6 +196,7 @@ o_ngay = w.Dropdown(description='Ngày đầu:', options=[(f'{thu[d.weekday()]} 
                     for d in (hom_nay + timedelta(days=i) for i in range(1, 121))])
 o_gio = w.Dropdown(description='Giờ VN:', options=[(f'{h:02}:00', h) for h in [6, 7, 9, 11, 12, 15, 18, 19, 20, 21, 22]], value=19)
 o_ds = w.Checkbox(description='Công khai luôn playlist', indent=False)
+o_ngay_s = w.Dropdown(description='Short từ:', options=o_ngay.options)
 
 def len_lich(sach, chon):
     f = f'{YT_GOC}/{sach}/da_dang.json'
@@ -183,11 +228,15 @@ def bam_dang(_):
     with ra:
         ra.clear_output()
         chon = [n for n, c in o_tap.items() if c.value]
-        if not chon:
-            print('Bạn chưa tick tập nào.'); return
-        dang(o_sach.value, chon)
-        if o_lich.value:
-            len_lich(o_sach.value, chon)
+        chon_s = [t for t, c in o_short.items() if c.value]
+        if not chon and not chon_s:
+            print('Bạn chưa tick tập hay Short nào.'); return
+        if chon:
+            dang(o_sach.value, chon)
+            if o_lich.value:
+                len_lich(o_sach.value, chon)
+        if chon_s:
+            dang_short(o_sach.value, chon_s)
     hien()
 
 o_sach.observe(hien, names='value')
@@ -195,4 +244,4 @@ nut1 = w.Button(description='Chọn tập chưa đăng', layout=w.Layout(width='
 nut2 = w.Button(description='Đăng các tập đã chọn', button_style='success', layout=w.Layout(width='220px'))
 nut1.on_click(chon_chua_dang); nut2.on_click(bam_dang)
 hien()
-display(w.VBox([o_sach, khung, o_lich, w.HBox([o_ngay, o_gio]), o_ds, w.HBox([nut1, nut2]), ra]))
+display(w.VBox([o_sach, khung, o_lich, w.HBox([o_ngay, o_gio]), o_ngay_s, o_ds, w.HBox([nut1, nut2]), ra]))
