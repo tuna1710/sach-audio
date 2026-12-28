@@ -79,12 +79,19 @@ def dang(THU_MUC_SACH, chon_so):
         d = open(f, encoding='utf-8').read() if os.path.exists(f) else f'{ten_sach}, tập {n}. Giọng đọc tạo bằng AI.'
         return d.replace('<', '').replace('>', '')[:4900]
 
+    def soan(n):                              # ưu tiên bản Gemini soạn (bạn sửa được)
+        f = video[n][:-4] + '_youtube.txt'
+        if os.path.exists(f):
+            tieu_de, _, than = open(f, encoding='utf-8').read().partition('\n')
+            return tieu_de.replace('<', '').replace('>', '')[:100], than.replace('<', '').replace('>', '')[:4900]
+        return f'{ten_sach} - Tập {n}', mo_ta(n)
+
     for n in chon_so:
         k = str(n)
         try:
             if k not in so['video']:
                 tai = yt.videos().insert(part='snippet,status', body={
-                    'snippet': {'title': f'{ten_sach} - Tập {n}', 'categoryId': '27', 'description': mo_ta(n)},
+                    'snippet': {'title': soan(n)[0], 'categoryId': '27', 'description': soan(n)[1]},
                     'status': {'privacyStatus': 'private', 'selfDeclaredMadeForKids': False,
                                'containsSyntheticMedia': True}},
                     media_body=MediaFileUpload(video[n], chunksize=16 * 1024 * 1024, resumable=True))
@@ -135,6 +142,43 @@ def chon_chua_dang(_):
     for c in o_tap.values():
         c.value = 'đã đăng' not in c.description
 
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+VN = ZoneInfo('Asia/Ho_Chi_Minh')
+hom_nay = datetime.now(VN).date()
+thu = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
+o_lich = w.Checkbox(description='Lên lịch công khai, mỗi ngày 1 video', indent=False)
+o_ngay = w.Dropdown(description='Ngày đầu:', options=[(f'{thu[d.weekday()]} {d:%d/%m/%Y}', d)
+                    for d in (hom_nay + timedelta(days=i) for i in range(1, 121))])
+o_gio = w.Dropdown(description='Giờ VN:', options=[(f'{h:02}:00', h) for h in [6, 7, 9, 11, 12, 15, 18, 19, 20, 21, 22]], value=19)
+o_ds = w.Checkbox(description='Công khai luôn playlist', indent=False)
+
+def len_lich(sach, chon):
+    f = f'{YT_GOC}/{sach}/da_dang.json'
+    if not os.path.exists(f):
+        return
+    so = json.load(open(f))
+    d = o_ngay.value
+    luc = datetime(d.year, d.month, d.day, o_gio.value, tzinfo=VN)
+    for i, n in enumerate(sorted(chon)):        # tập đã chọn, theo thứ tự, cách nhau 1 ngày
+        k, t = str(n), luc + timedelta(days=i)
+        if k not in so['video']:
+            print(f'Tập {n}: chưa đăng được nên chưa lên lịch'); continue
+        try:
+            yt.videos().update(part='status', body={'id': so['video'][k], 'status': {
+                'privacyStatus': 'private', 'publishAt': t.isoformat(),
+                'selfDeclaredMadeForKids': False, 'containsSyntheticMedia': True}}).execute()
+            so.setdefault('lich', {})[k] = t.isoformat()
+            print(f'Tập {n}: công khai lúc {t:%H:%M %d/%m/%Y}')
+        except Exception as e:
+            print(f'Tập {n}: KHÔNG lên lịch được (video đã từng công khai?): {str(e)[:200]}')
+    json.dump(so, open(f, 'w'), indent=1)
+    if o_ds.value and so.get('playlist'):
+        yt.playlists().update(part='snippet,status', body={'id': so['playlist'],
+            'snippet': {'title': yt.playlists().list(part='snippet', id=so['playlist']).execute()['items'][0]['snippet']['title']},
+            'status': {'privacyStatus': 'public'}}).execute()
+        print('Playlist đã công khai')
+
 def bam_dang(_):
     with ra:
         ra.clear_output()
@@ -142,6 +186,8 @@ def bam_dang(_):
         if not chon:
             print('Bạn chưa tick tập nào.'); return
         dang(o_sach.value, chon)
+        if o_lich.value:
+            len_lich(o_sach.value, chon)
     hien()
 
 o_sach.observe(hien, names='value')
@@ -149,4 +195,4 @@ nut1 = w.Button(description='Chọn tập chưa đăng', layout=w.Layout(width='
 nut2 = w.Button(description='Đăng các tập đã chọn', button_style='success', layout=w.Layout(width='220px'))
 nut1.on_click(chon_chua_dang); nut2.on_click(bam_dang)
 hien()
-display(w.VBox([o_sach, khung, w.HBox([nut1, nut2]), ra]))
+display(w.VBox([o_sach, khung, o_lich, w.HBox([o_ngay, o_gio]), o_ds, w.HBox([nut1, nut2]), ra]))

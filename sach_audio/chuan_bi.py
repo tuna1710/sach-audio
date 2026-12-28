@@ -76,7 +76,7 @@ try:
 except Exception as e:
     print('Không lấy được danh sách giọng:', e); ds = [('Hải Đăng', 'Hải Đăng')]
 GIONG = w.Dropdown(options=ds, description='Giọng đọc:')
-GIONG.value = next((v for l, v in ds if 'Thanh Bình' in f'{l} {v}'), ds[0][1])   # giọng mặc định
+GIONG.value = next((v for l, v in ds if 'Hải Đăng' in f'{l} {v}'), ds[0][1])   # giọng mặc định
 nut, ra = w.Button(description='Nghe thử'), w.Output()
 
 def nghe(_):

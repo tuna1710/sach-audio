@@ -31,6 +31,10 @@ def goi_gemini(noi_dung):
         if r.status_code not in (429, 500, 503):
             break
         print('  Gemini bận hoặc hết lượt, thử lại sau 60 giây...'); time.sleep(60)
+    if r.status_code == 404 and MO_HINH != 'gemini-3.8-flash':
+        print('  Không có model này, dùng gemini-3.8-flash')
+        globals()['MO_HINH'] = 'gemini-3.8-flash'
+        return goi_gemini(noi_dung)
     assert r.status_code == 200, f'Gemini báo lỗi {r.status_code}: {r.text[:300]}'
     tl = ''.join(p.get('text', '') for p in r.json()['candidates'][0]['content']['parts'])
     return json.loads(tl[tl.index('['):tl.rindex(']') + 1])

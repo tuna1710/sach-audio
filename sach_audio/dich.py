@@ -27,7 +27,9 @@ def thu_muc(so):
 
 def doc_cache(so):
     f = f'{thu_muc(so)}/dich.json'
-    return json.load(open(f, encoding='utf-8')) if os.path.exists(f) else {}
+    kho = f'{SACH_DIR}/kho_dich.json'         # bản dịch gom từ cách chia chương cũ
+    cu = json.load(open(kho, encoding='utf-8')) if os.path.exists(kho) else {}
+    return {**cu, **(json.load(open(f, encoding='utf-8')) if os.path.exists(f) else {})}
 
 import contextlib, collections
 
