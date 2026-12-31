@@ -8,7 +8,7 @@ from google.colab import files
 
 TAGS = ['p', 'h1', 'h2', 'h3', 'h4', 'li']
 PHU = re.compile(r'^(table of contents|contents|copyright|title page|also by|about the publisher|'
-                 r'(the )?(full )?project gutenberg\S* license)\b', re.I)
+                 r'(the )?(full )?project gutenberg\S* license|mục lục|lời bản quyền|bản quyền)\b', re.I)
 
 def so_tu(c):
     return sum(len(d.split()) for d in c)
@@ -102,7 +102,7 @@ def doc_txt(path):
     text = re.split(r'\*\*\* ?START OF.*?\*\*\*', text)[-1]
     text = re.split(r'\*\*\* ?END OF', text)[0]
     doan = [' '.join(d.split()) for d in re.split(r'\n\s*\n', text) if d.strip()]
-    dau = re.compile(r'^((chapter|part|book)\s+([0-9]+|[ivxlc]+|one|two|three|four|five|six|seven|eight|nine|ten)\b|[IVXL]+\.?$)', re.I)
+    dau = re.compile(r'^((chapter|part|book)\s+([0-9]+|[ivxlc]+|one|two|three|four|five|six|seven|eight|nine|ten)\b|[IVXL]+\.?$|(chương|phần|hồi|quyển)\s+([0-9]+|[ivxlc]+|một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười)\b)', re.I)
     chuong, hien = [], []
     for d in doan:
         if dau.match(d) and len(d.split()) <= 12 and hien:
@@ -157,7 +157,7 @@ def ten_goc(c):
 moi, ten_moi = [], []
 for i, c in enumerate(CHUONG):
     ten = (TEN_CHUONG[i] if TEN_CHUONG else ten_goc(c)) or f'Phần {i+1}'
-    if so_tu(c) <= 18000:
+    if so_tu(c) <= (24000 if globals().get('TIENG_VIET') else 18000):   # tiếng Việt đếm theo âm tiết
         moi.append(c); ten_moi.append(ten); continue
     so_khuc = so_tu(c) // 12000 + 1
     dich_den_tu, khuc, ds = so_tu(c) / so_khuc, [], []

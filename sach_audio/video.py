@@ -21,7 +21,7 @@ def muc_luc():                            # dịch tên chương một lần, b�
         os.replace(f, f + '.bak')             # cách chia chương đã đổi
     if not os.path.exists(f):
         ten = list(goc)
-        if any(goc):
+        if any(goc) and not globals().get('TIENG_VIET'):
             with mo_server(MODEL):
                 for i, t in enumerate(goc):
                     if t:

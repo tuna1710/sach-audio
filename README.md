@@ -17,5 +17,8 @@ Duyệt mỗi cuốn ở ô 8. Sau đó chỉ chạy ô **▶ CHẠY TIẾP** (t
 ## Kiểm tra bằng Gemini (tuỳ chọn)
 Ô 12: chọn sách, tick chương, bấm kiểm tra, rồi tick lỗi muốn sửa. Cần khoá `GEMINI_API_KEY` trong Colab Secrets.
 
+## Sách tiếng Việt
+Tick `TIENG_VIET` ở ô 3 (bỏ qua ô 2). App đọc nguyên văn, không dịch.
+
 ## Lưu ý
 Chỉ xử lý sách bạn có quyền sử dụng. Không đăng công khai bản dịch hay bản đọc khi chưa được phép.

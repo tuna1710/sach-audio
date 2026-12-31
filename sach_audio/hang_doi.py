@@ -47,7 +47,7 @@ for so_tt, ten in enumerate(ds, 1):
         cfg = json.load(open(f'{GOC}/{ten}/trang_thai.json', encoding='utf-8'))
         nguon = f"{TAM}/{cfg['ten_file']}"
         shutil.copy(f"{GOC}/{ten}/nguon/{cfg['ten_file']}", nguon)
-        ns.update(TEN_SAN=nguon, GIU_TAT_CA=cfg['giu_tat_ca'])
+        ns.update(TEN_SAN=nguon, TIENG_VIET=cfg.get('tieng_viet', False), GIU_TAT_CA=cfg['giu_tat_ca'])
         chay_trong(ns, 'doc_sach')
         if os.path.exists(f'{GOC}/{ten}/chuong.json'):       # dùng đúng cách chia đã duyệt
             khoa_c = json.load(open(f'{GOC}/{ten}/chuong.json', encoding='utf-8'))
@@ -62,7 +62,7 @@ for so_tt, ten in enumerate(ds, 1):
         chay_trong(ns, 'tao_tap')
         tap = ns['chon_tap']
         xong = sum(os.path.exists(f'{GOC}/{ten}/Tap_{t:02}.mp4') for t in tap)
-        cho = cfg['che_do'] == 'co duyet' and not cfg['da_duyet'] and xong < len(tap)
+        cho = not cfg.get('tieng_viet') and cfg['che_do'] == 'co duyet' and not cfg['da_duyet'] and xong < len(tap)
         ket_qua.append((ten, f'{xong}/{len(tap)} tập' + (' - chờ bạn duyệt bản dịch' if cho else ' - có lỗi' if ns['loi'] else '')))
     except Exception as e:
         ket_qua.append((ten, f'LỖI: {e!r}'))

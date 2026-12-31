@@ -13,7 +13,7 @@ def luu_trang_thai():
         shutil.copy(TEN, nguon + '.tmp'); os.replace(nguon + '.tmp', nguon)
     BIA.save(f'{SACH_DIR}/bia.png')
     ghi_json(f'{SACH_DIR}/chuong.json', {'chuong': CHUONG, 'ten': TEN_CHUONG})   # khoá cách chia chương
-    ghi_json(f'{SACH_DIR}/trang_thai.json', {'ten_file': os.path.basename(TEN), 'giu_tat_ca': GIU_TAT_CA,
+    ghi_json(f'{SACH_DIR}/trang_thai.json', {'ten_file': os.path.basename(TEN), 'tieng_viet': bool(globals().get('TIENG_VIET')), 'giu_tat_ca': GIU_TAT_CA,
         'giong': GIONG.value, 'ten_viet': TEN_VIET, 'che_do': CHE_DO, 'da_duyet': DA_DUYET, 'chon': CHON})
     hd, ten = f'{GOC}/hang_doi.txt', os.path.basename(SACH_DIR)
     ds = open(hd, encoding='utf-8').read().split('\n') if os.path.exists(hd) else []

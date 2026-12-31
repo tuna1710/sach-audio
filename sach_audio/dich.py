@@ -114,6 +114,16 @@ def xuat(so, cache):                          # file để người duyệt sử
     return dem
 
 def dich(ds_chuong):
+    if globals().get('TIENG_VIET'):                  # sách tiếng Việt: lấy nguyên văn, không dịch
+        for so in ds_chuong:
+            ma = khoa('\n'.join(CHUONG[so]))
+            f = f'{thu_muc(so)}/ban_dich.txt'
+            if os.path.exists(f):
+                if ma in open(f, encoding='utf-8').readline():
+                    continue                          # giữ phần bạn đã sửa
+                shutil.copy(f, f + '.bak')
+            open(f, 'w', encoding='utf-8').write('\n'.join([f'## mã {ma} | Sách tiếng Việt, sửa trực tiếp nếu cần.'] + CHUONG[so]))
+        return
     can = [so for so in ds_chuong
            if any(khoa(loi_nhac(k)) not in doc_cache(so) for k in chia_khoi(CHUONG[so]))]
     if can:

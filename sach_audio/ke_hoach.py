@@ -3,7 +3,7 @@ import os, hashlib
 KH = f'{SACH_DIR}/ke_hoach.txt'
 
 def phut_doc(c):
-    return so_tu(c) / 150
+    return so_tu(c) / (200 if globals().get('TIENG_VIET') else 150)
 
 def chia_tap():
     tap, hien, cong = [], [], 0

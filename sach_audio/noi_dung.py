@@ -100,7 +100,7 @@ def soan_youtube(_):
                 chon.append(f"{moc(truoc)} {p['ten']}")
         ra_f = f'{d}/Tap_{so_tap:02}_youtube.txt'
         luu_cu(ra_f)
-        open(ra_f, 'w', encoding='utf-8').write(f"{kq['tieu_de']}\n{kq['mo_ta']}\n\nBản dịch và giọng đọc tạo bằng AI.\n\n"
+        open(ra_f, 'w', encoding='utf-8').write(f"{kq['tieu_de']}\n{kq['mo_ta']}\n\nGiọng đọc tạo bằng AI.\n\n"
                                               + '\n'.join(chon) + '\n')
         print(f'Tập {so_tap}: {kq["tieu_de"]}  →  {ra_f}')
 

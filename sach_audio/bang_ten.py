@@ -13,6 +13,8 @@ def tim_ten(toi_da=40):
                     vd.setdefault(t, d[max(m.start()-80, 0):m.end()+80])
     return [(t, vd[t]) for t, n in dem.most_common(toi_da) if n >= 2]
 
+if globals().get('TIENG_VIET') and not os.path.exists(BANG):
+    open(BANG, 'w', encoding='utf-8').write('# Tên gốc | Viết trong sách | (bỏ trống) | Cách đọc\n# Ví dụ: Paris | Paris | | Pa-ri\n')
 if os.path.exists(BANG):
     print('Đã có bảng tên, giữ nguyên. Xoá file nếu muốn tạo lại:', BANG)
 else:

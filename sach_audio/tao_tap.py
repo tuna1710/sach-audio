@@ -62,7 +62,7 @@ def dich_va_bao(ds):
     print(f'Dịch mất {(time.time()-t0)/60:.1f} phút')
 
 # co duyet: dịch hết trước để bạn sửa. tu dong: dịch ngay trong từng tập
-if CHE_DO == 'co duyet':
+if CHE_DO == 'co duyet' and not globals().get('TIENG_VIET'):
     dich_va_bao([so for t in lam for so in tap_kh[t]])
     if not DA_DUYET:
         print('Đã dịch xong. Sửa ban_dich.txt trong', SACH_DIR, '- rồi đánh dấu đã sửa ở ô 8, bấm Duyệt lại.')
@@ -71,7 +71,7 @@ loi = []
 for t in lam:
     print(f'===== TẬP {t} =====')
     try:
-        if CHE_DO != 'co duyet':
+        if CHE_DO != 'co duyet' or globals().get('TIENG_VIET'):
             dich_va_bao(tap_kh[t])
         for so in tap_kh[t]:
             if os.path.exists(tep_chuong(so)) and not LAM_LAI:
@@ -103,7 +103,7 @@ for t in lam:
         giay, moc = do_dai(phan[0]), ['0:00 Giới thiệu']
         for so in tap_kh[t]:
             moc.append(f'{moc_tg(giay)} {ten_kh[so]}'); giay += do_dai(tep_chuong(so))
-        mo_ta = (f'{ten_hien}' + (f' - {tac_gia}' if tac_gia else '') + f'\nTập {t}. Bản dịch và giọng đọc tạo bằng AI.\n\n'
+        mo_ta = (f'{ten_hien}' + (f' - {tac_gia}' if tac_gia else '') + f'\nTập {t}. ' + ('Giọng đọc' if globals().get('TIENG_VIET') else 'Bản dịch và giọng đọc') + ' tạo bằng AI.\n\n'
                  + '\n'.join(moc) + '\n')
         open(f'{SACH_DIR}/Tap_{t:02}.txt', 'w', encoding='utf-8').write(mo_ta)
         print(f'  Xong tập {t}: {(giay + do_dai(phan[-1]))/60:.1f} phút')

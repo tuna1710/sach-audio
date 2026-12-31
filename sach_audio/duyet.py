@@ -7,7 +7,7 @@ ds_chon = [('Tất cả', 'tat ca')] + [
     (f"Tập {t} ({sum(phut_doc(CHUONG[i]) for i in ds):.0f} phút){' ✓ đã xong' if os.path.exists(f'{SACH_DIR}/Tap_{t:02}.mp4') else ''}", str(t))
     for t, ds in tap_kh.items()]
 ai = ''
-if not cu.get('ten_viet'):
+if not cu.get('ten_viet') and not globals().get('TIENG_VIET'):
     try:
         with mo_server(MODEL):
             ai = hoi('Translate this book title into Vietnamese. Output only the title:\n\n' + ten_sach, 100)
